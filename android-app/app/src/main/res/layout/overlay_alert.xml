@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/overlay_card"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_margin="12dp"
+    android:background="@drawable/overlay_alert_background"
+    android:elevation="18dp"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+    <ImageView android:layout_width="42dp" android:layout_height="42dp" android:src="@drawable/ic_lifesuite_mark" android:contentDescription="@null" />
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="12dp" android:orientation="vertical">
+        <TextView android:id="@+id/overlay_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#FFF7FBFF" android:textSize="14sp" android:textStyle="bold" />
+        <TextView android:id="@+id/overlay_message" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:maxLines="2" android:ellipsize="end" android:textColor="#FFB9C9D8" android:textSize="13sp" />
+    </LinearLayout>
+    <TextView android:id="@+id/overlay_close" android:layout_width="42dp" android:layout_height="42dp" android:gravity="center" android:text="×" android:textColor="#FF9CB0C1" android:textSize="24sp" android:contentDescription="Dismiss" />
+</LinearLayout>

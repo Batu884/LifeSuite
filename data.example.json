@@ -1,0 +1,14 @@
+{
+  "schedule": [],
+  "wishlist": [],
+  "tasks": [],
+  "activityHistory": [],
+  "settings": {
+    "theme": "dark",
+    "notifications": true,
+    "display_name": "Achiever",
+    "ai_provider": "openai",
+    "ai_api_key": ""
+  },
+  "copilotMessages": []
+}

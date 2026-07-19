@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#05080f">
+  <title>LifeSuite - Live Timetable & Workspace</title>
+  <link rel="manifest" href="manifest.json">
+  <script>
+    // Apply the saved accent theme before first paint to avoid a color flash
+    (function() {
+      var accent = localStorage.getItem("lifesuite_accent");
+      if (accent === "sukuna") {
+        localStorage.setItem("lifesuite_accent", "rain");
+        accent = "rain";
+      }
+      if (accent && accent !== "rain") {
+        document.documentElement.setAttribute("data-accent", accent);
+      }
+    })();
+  </script>
+  <!-- Google Fonts for premium typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <!-- Qt WebChannel JS API -->
+  <script src="qwebchannel.js"></script>
+</head>
+<body>
+
+  <div id="intro-overlay" class="intro-overlay" aria-hidden="true">
+    <div class="intro-grid" aria-hidden="true"></div>
+    <div class="intro-stage">
+      <div class="intro-wordmark">
+        <div class="intro-logo-shell">
+          <svg class="intro-default-logo" viewBox="0 0 24 24" width="38" height="38" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+          <img class="intro-theme-icon" alt="" src="assets/nature-icon.png">
+        </div>
+        <span>LifeSuite</span>
+      </div>
+      <div class="intro-preview" aria-hidden="true">
+        <div class="intro-preview-head"><span></span><i></i></div>
+        <div class="intro-preview-row"><b>08:00</b><span></span></div>
+        <div class="intro-preview-row"><b>10:30</b><span></span></div>
+        <div class="intro-preview-row"><b>14:00</b><span></span></div>
+      </div>
+      <div class="intro-copy">
+        <p>Plan clearly. Follow through.</p>
+        <button class="intro-enter" type="button" onclick="finishIntro()">Open workspace</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Background Rain Canvas -->
+  <canvas id="rain-canvas"></canvas>
+
+  <!-- Dynamic Animated Background Blobs -->
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+
+  <div class="app-container">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar glass-card">
+      <div class="brand">
+        <div class="brand-logo">
+          <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" class="glow-icon"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+          <img class="brand-theme-icon" alt="" src="assets/nature-icon.png">
+        </div>
+        <span class="brand-name">LifeSuite</span>
+      </div>
+
+      <nav class="nav-menu">
+        <a href="#" class="nav-item active" data-tab="dashboard">
+          <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" class="nav-icon"><rect x="3" y="3" width="7" height="9"></rect><rect x="14" y="3" width="7" height="5"></rect><rect x="14" y="12" width="7" height="9"></rect><rect x="3" y="16" width="7" height="5"></rect></svg>
+          <span>Dashboard</span>
+        </a>
+        <a href="#" class="nav-item" data-tab="schedule">
+          <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" class="nav-icon"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+          <span>Daily Program</span>
+        </a>
+        <a href="#" class="nav-item" data-tab="wishlist">
+          <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" class="nav-icon"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
+          <span>Wishlist</span>
+        </a>
+        <a href="#" class="nav-item" data-tab="tasks">
+          <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" class="nav-icon"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+          <span>Task Tracker</span>
+        </a>
+        <a href="#" class="nav-item" data-tab="copilot" id="nav-copilot">
+          <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" class="nav-icon"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+          <span>AI Copilot</span>
+          <span class="nav-dot"></span>
+        </a>
+        <a href="#" class="nav-item" data-tab="settings">
+          <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" class="nav-icon"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+          <span>Settings</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="greeting-box">
+          <p id="greeting-time">Welcome back,</p>
+          <h4 id="greeting-user">Achiever</h4>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <!-- Top header bar -->
+      <header class="top-bar glass-card">
+        <div class="clock-display">
+          <span id="live-time">12:00:00 AM</span>
+          <span id="live-date">Saturday, July 18</span>
+        </div>
+        <div class="overall-progress-bar-container">
+          <div class="progress-info">
+            <span>Overall Productivity Score</span>
+            <span id="progress-percentage">0%</span>
+          </div>
+          <div class="progress-bar-bg">
+            <div id="progress-bar-fill" class="progress-bar-fill" style="width: 0%"></div>
+          </div>
+        </div>
+        <button class="icon-btn" id="notif-bell" onclick="toggleNotifCenter(event)" title="Notifications" aria-label="Notifications">
+          <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+          <span class="notif-badge hidden" id="notif-badge">0</span>
+        </button>
+      </header>
+
+      <!-- Content Views (Tabs) -->
+      <div class="view-container">
+
+        <!-- TAB: DASHBOARD -->
+        <section id="dashboard" class="tab-view active-view">
+          <div class="dashboard-grid">
+            
+            <div class="dashboard-card hero glass-card animate-in-1">
+              <h2>Welcome back, <span id="dash-greeting-name">Achiever</span></h2>
+              <div id="smart-insights-list" class="smart-insights-list">
+                <!-- Dynamically populated lacks (overdue tasks, incomplete routines, wishlist items) -->
+                <div class="insight-item"><span class="insight-icon">⚡</span> All routines are on track!</div>
+              </div>
+              <div class="hero-stats">
+                <div class="hero-stat-item">
+                  <span class="stat-number" id="dash-pending-schedule">0</span>
+                  <span class="stat-label">Pending Routines</span>
+                </div>
+                <div class="hero-stat-item">
+                  <span class="stat-number" id="dash-pending-tasks">0</span>
+                  <span class="stat-label">Tasks left</span>
+                </div>
+                <div class="hero-stat-item">
+                  <span class="stat-number" id="dash-wishlist-items">0</span>
+                  <span class="stat-label">Wishlist</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Progress Ring Card -->
+            <div class="dashboard-card ring-card glass-card animate-in-2">
+              <h3>Today's Progress</h3>
+              <div class="progress-ring-container">
+                <svg class="progress-ring" width="160" height="160">
+                  <circle class="progress-ring-circle-bg" stroke="rgba(255,255,255,0.05)" stroke-width="12" fill="transparent" r="65" cx="80" cy="80" />
+                  <circle class="progress-ring-circle" id="circle-progress" stroke="url(#progress-gradient)" stroke-width="12" stroke-dasharray="408.4" stroke-dashoffset="408.4" stroke-linecap="round" fill="transparent" r="65" cx="80" cy="80" />
+                  <defs>
+                    <linearGradient id="progress-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#38bdf8" />
+                      <stop offset="100%" stop-color="#0ea5e9" />
+                    </linearGradient>
+                  </defs>
+                </svg>
+                <div class="progress-ring-text">
+                  <span id="circle-percentage">0%</span>
+                  <span class="label">Completed</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Upcoming Schedule Box -->
+            <div class="dashboard-card list-card glass-card animate-in-3">
+              <div class="card-header">
+                <h3>Up Next</h3>
+                <button class="btn-text view-all-btn" data-tab="schedule">View Timeline</button>
+              </div>
+              <div id="dash-next-schedule" class="dash-list">
+                <!-- Dynamically populated -->
+                <p class="empty-state">No schedule items left for today!</p>
+              </div>
+            </div>
+
+            <!-- High Priority Tasks -->
+            <div class="dashboard-card list-card glass-card animate-in-4">
+              <div class="card-header">
+                <h3>Important Tasks</h3>
+                <button class="btn-text view-all-btn" data-tab="tasks">View Tasks</button>
+              </div>
+              <div id="dash-high-tasks" class="dash-list">
+                <!-- Dynamically populated -->
+                <p class="empty-state">No high priority tasks left!</p>
+              </div>
+            </div>
+
+            <!-- Focus Timer (Pomodoro) -->
+            <div class="dashboard-card focus-card glass-card animate-in-5" id="focus-card">
+              <div class="card-header">
+                <h3>Focus Timer</h3>
+                <span class="focus-sessions" id="focus-sessions">0 sessions today</span>
+              </div>
+              <div class="focus-modes">
+                <button class="focus-mode-btn active" data-focus-mode="focus" onclick="setFocusMode('focus')">Focus 25</button>
+                <button class="focus-mode-btn" data-focus-mode="short" onclick="setFocusMode('short')">Break 5</button>
+                <button class="focus-mode-btn" data-focus-mode="long" onclick="setFocusMode('long')">Rest 15</button>
+              </div>
+              <div class="focus-time-display" id="focus-time">25:00</div>
+              <div class="focus-progress-bg">
+                <div class="focus-progress-fill" id="focus-progress"></div>
+              </div>
+              <div class="focus-actions">
+                <button class="btn btn-primary" id="focus-start-btn" onclick="toggleFocusTimer()">Start</button>
+                <button class="btn btn-secondary" onclick="resetFocusTimer()">Reset</button>
+              </div>
+            </div>
+
+            <div class="dashboard-card history-card glass-card animate-in-5">
+              <div class="card-header">
+                <h3>Outcome History</h3>
+                <span class="history-caption">Saved for Copilot</span>
+              </div>
+              <div id="outcome-history-list" class="outcome-history-list">
+                <p class="empty-state">No failed outcomes recorded.</p>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- TAB: DAILY PROGRAM (SCHEDULE) -->
+        <section id="schedule" class="tab-view">
+          <div class="section-header">
+            <div>
+              <h2>Daily Program & Timeline</h2>
+              <p>Structure your day hour by hour. Keep your routine precise.</p>
+            </div>
+            <div class="header-actions">
+              <button class="btn btn-primary" onclick="openModal('schedule-modal')">
+                <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" class="btn-icon"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                Add Routine
+              </button>
+            </div>
+          </div>
+
+          <div class="timeline-container glass-card">
+            <div class="timeline-line"></div>
+            <div id="timeline-list" class="timeline-list">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: WISHLIST -->
+        <section id="wishlist" class="tab-view">
+          <div class="section-header">
+            <div>
+              <h2>Shopping Wishlists</h2>
+              <p>Things you want to purchase. Categorized by store.</p>
+            </div>
+            <button class="btn btn-primary" onclick="openModal('wishlist-modal')">
+              <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" class="btn-icon"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+              Add Item
+            </button>
+          </div>
+
+          <!-- Store Tabs -->
+          <div class="store-filter-bar">
+            <button class="filter-tab active" data-filter="all">All Stores</button>
+            <button class="filter-tab" data-filter="Amazon">Amazon</button>
+            <button class="filter-tab" data-filter="Trendyol">Trendyol</button>
+            <button class="filter-tab" data-filter="Other">Others</button>
+          </div>
+
+          <div id="wishlist-grid" class="wishlist-grid">
+            <!-- Dynamically populated -->
+          </div>
+        </section>
+
+        <!-- TAB: TASKS -->
+        <section id="tasks" class="tab-view">
+          <div class="section-header">
+            <div>
+              <h2>Task Tracker</h2>
+              <p>Give yourself goals, set deadlines, and manage workload.</p>
+            </div>
+            <div class="header-actions">
+              <button class="btn btn-primary" onclick="openModal('task-modal')">
+                <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" class="btn-icon"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                Create Task
+              </button>
+            </div>
+          </div>
+
+          <!-- Task Sorting/Grouping Options -->
+          <div class="tasks-layout">
+            <div class="tasks-sidebar glass-card">
+              <h3>Search</h3>
+              <input type="text" id="task-search" placeholder="Filter tasks..." oninput="renderTasks()" autocomplete="off">
+              <div class="divider"></div>
+              <h3>Task Status</h3>
+              <div class="task-filters">
+                <button class="task-filter-btn active" data-task-filter="active">Active Tasks</button>
+                <button class="task-filter-btn" data-task-filter="completed">Completed Tasks</button>
+                <button class="task-filter-btn" data-task-filter="failed">Failed Tasks</button>
+                <button class="task-filter-btn" data-task-filter="all">All Tasks</button>
+              </div>
+              <div class="divider"></div>
+              <h3>Sort By</h3>
+              <div class="task-filters">
+                <button class="task-sort-btn active" data-task-sort="date">Due Date</button>
+                <button class="task-sort-btn" data-task-sort="priority">Priority</button>
+              </div>
+            </div>
+
+            <div id="tasks-list" class="tasks-list-container">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+        </section>
+
+          <!-- TAB: SETTINGS -->
+          <section id="settings" class="tab-view">
+            <div class="section-header">
+              <div>
+                <h2>Settings & Integrations</h2>
+                <p>Configure appearance, local preferences, and device storage.</p>
+              </div>
+            </div>
+
+            <div class="settings-grid">
+              <!-- Appearance / Theme Card -->
+              <div class="settings-card glass-card">
+                <div class="card-header">
+                  <h3>Appearance</h3>
+                </div>
+                <p class="settings-desc">Pick the accent color for the whole app. The rain adapts to match.</p>
+                <div class="form-group accent-swatch-row">
+                  <label>Accent Theme</label>
+                  <div class="accent-swatches" id="accent-swatches">
+                    <button class="accent-swatch" data-accent-choice="rain" onclick="setAccentTheme('rain')" title="Rain"><span class="accent-swatch-label">Rain</span></button>
+                    <button class="accent-swatch" data-accent-choice="aurora" onclick="setAccentTheme('aurora')" title="Aurora"><span class="accent-swatch-label">Aurora</span></button>
+                    <button class="accent-swatch" data-accent-choice="twilight" onclick="setAccentTheme('twilight')" title="Twilight"><span class="accent-swatch-label">Twilight</span></button>
+                    <button class="accent-swatch" data-accent-choice="ember" onclick="setAccentTheme('ember')" title="Ember"><span class="accent-swatch-label">Ember</span></button>
+                    <button class="accent-swatch accent-nature" data-accent-choice="nature" onclick="setAccentTheme('nature')" title="Nature"><span class="accent-swatch-label">Nature</span></button>
+                    <button class="accent-swatch accent-beach" data-accent-choice="beach" onclick="setAccentTheme('beach')" title="Beach"><span class="accent-swatch-label">Beach</span></button>
+                    <button class="accent-swatch accent-graphite" data-accent-choice="graphite" onclick="setAccentTheme('graphite')" title="Graphite"><span class="accent-swatch-label">Graphite</span></button>
+                  </div>
+                </div>
+                <div class="form-group" style="margin-top: 10px; margin-bottom: 0;">
+                  <label id="weather-effect-label">Background Rain</label>
+                  <div class="segmented" id="rain-intensity-control">
+                    <button data-rain="off" onclick="setRainIntensity('off')">Off</button>
+                    <button data-rain="light" onclick="setRainIntensity('light')">Light</button>
+                    <button data-rain="normal" onclick="setRainIntensity('normal')">Normal</button>
+                    <button data-rain="storm" onclick="setRainIntensity('storm')">Storm</button>
+                  </div>
+                </div>
+                <button class="btn btn-secondary replay-intro-btn" type="button" onclick="replayIntro()">Replay Intro</button>
+              </div>
+
+              <div class="settings-card glass-card android-only" id="android-alert-settings">
+                <div class="card-header"><h3>Android Alerts</h3><span class="alert-status" id="android-alert-status">Not configured</span></div>
+                <p class="settings-desc">Allow LifeSuite to show its own routine alert card above other apps. Android requires notification and display-over-apps permission.</p>
+                <div class="settings-actions">
+                  <button class="btn btn-primary" type="button" onclick="requestAndroidAlertPermissions()">Enable alerts</button>
+                  <button class="btn btn-secondary" type="button" onclick="testAndroidAlert()">Test alert</button>
+                </div>
+              </div>
+
+              <!-- User Profile Details Card -->
+              <div class="settings-card glass-card">
+                <div class="card-header">
+                  <h3>User Profile</h3>
+                </div>
+                <div class="form-group">
+                  <label for="display-name-input">Display Name</label>
+                  <input type="text" id="display-name-input" placeholder="e.g. Shelly" oninput="saveProfileSettings()" style="width: 100%;">
+                </div>
+              </div>
+
+              <!-- AI Cloud Providers Configuration Card -->
+              <div class="settings-card glass-card">
+                <div class="card-header">
+                  <h3>AI Copilot Integration</h3>
+                </div>
+                <p class="settings-desc">Link your favorite cloud AI provider to enable smart diagnostics, action plans, and chat summaries.</p>
+                
+                <div class="form-group" style="margin-bottom: 14px;">
+                  <label for="ai-provider-select">AI Provider</label>
+                  <select id="ai-provider-select" onchange="saveProfileSettings()" style="width: 100%;">
+                    <option value="openai">OpenAI (GPT-4o-mini)</option>
+                    <option value="deepseek">DeepSeek (deepseek-chat)</option>
+                  </select>
+                </div>
+                
+                <div class="form-group">
+                  <label for="ai-key-input">API Key</label>
+                  <input type="password" id="ai-key-input" placeholder="Enter your API Key" oninput="saveProfileSettings()" style="width: 100%;">
+                </div>
+                <div class="settings-actions memory-actions">
+                  <button class="btn btn-secondary" type="button" onclick="clearCopilotChat()">Clear chat</button>
+                  <button class="btn btn-secondary" type="button" onclick="clearAIMemory()">Clear AI memory</button>
+                </div>
+              </div>
+
+              <!-- Mobile Remote Server Connection -->
+              <div class="settings-card glass-card">
+                <div class="card-header">
+                  <h3>Mobile Remote Sync</h3>
+                </div>
+                <p class="settings-desc">If running on a mobile phone, enter your PC's public SSH or local Wi-Fi tunnel URL here to keep in sync.</p>
+                
+                <div class="form-group">
+                  <label for="mobile-url-input">Server Tunnel URL</label>
+                  <input type="url" id="mobile-url-input" placeholder="e.g. https://yourtunnel.lhr.life" oninput="saveMobileServerUrl()" style="width: 100%;">
+                </div>
+                
+                <div class="form-group" style="margin-top: 16px;">
+                  <label for="mobile-sync-mode">Data Storage Mode</label>
+                  <select id="mobile-sync-mode" onchange="saveMobileSyncMode()" style="width: 100%;">
+                    <option value="local">Private Phone Storage (Keep my own schedule)</option>
+                    <option value="remote">Sync with PC Server (Share PC schedule)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="settings-card glass-card danger-zone">
+                <div class="card-header"><h3>Delete LifeSuite Data</h3></div>
+                <p class="settings-desc">Erases schedules, tasks, wishlist, Copilot chat, AI memory, settings, and locally stored credentials from this device.</p>
+                <button class="btn btn-danger" type="button" onclick="beginFullDataWipe()">Delete all data</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB: AI COPILOT -->
+          <section id="copilot" class="tab-view">
+            <div class="section-header">
+              <div>
+                <h2>AI Copilot</h2>
+                <p>Interact with your daily productivity assistant. Get motivational breakdowns of things you are lacking.</p>
+              </div>
+              <div class="header-actions">
+                <button class="btn btn-secondary" type="button" onclick="clearCopilotChat()">Clear chat</button>
+                <button class="btn btn-secondary" onclick="analyzeProductivityAI()" id="ai-quick-btn">Quick Analysis</button>
+              </div>
+            </div>
+
+            <div class="copilot-container glass-card">
+              <div id="copilot-chat" class="copilot-chat-messages">
+                <div class="chat-message bot">
+                  <div class="message-bubble">
+                    Hi, I'm your Copilot. I work right away — ask me to <strong>analyze your day</strong>, check <strong>what's overdue</strong>, or type <strong>help</strong> for commands. Add an API key in Settings to unlock the full cloud AI, which can also add, complete, and plan tasks and routines for you.
+                  </div>
+                </div>
+              </div>
+              <div class="copilot-chips" id="copilot-chips">
+                <button class="chip" onclick="sendCopilotPrompt('Run a productivity analysis on my day. What am I lacking?')">Analyze my day</button>
+                <button class="chip" onclick="sendCopilotPrompt('What tasks are overdue or urgent right now?')">What&#39;s urgent?</button>
+                <button class="chip" onclick="sendCopilotPrompt('Help me plan tomorrow. Propose a balanced routine based on my current schedule.')">Plan tomorrow</button>
+                <button class="chip" onclick="sendCopilotPrompt('Give me some motivation to keep going.')">Motivate me</button>
+              </div>
+              <div class="copilot-composer">
+                <div class="copilot-composer-status"><span class="copilot-status-dot"></span><span id="copilot-mode-label">On-device assistant</span><span class="composer-hint">Shift + Enter for a new line</span></div>
+                <div class="copilot-input-area">
+                  <textarea id="copilot-input" rows="1" enterkeyhint="send" aria-label="Message Copilot" placeholder="Ask about your day..." onkeydown="handleCopilotSubmit(event)" oninput="resizeCopilotInput(this)"></textarea>
+                  <button class="copilot-send" onclick="sendCopilotMessage()" id="copilot-send-btn" aria-label="Send message" title="Send message"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg></button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+        </div>
+    </main>
+  </div>
+
+  <!-- In-app toast notifications -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Notification banners (alarms, timer, sync events) -->
+  <div id="banner-container" class="banner-container"></div>
+
+  <!-- Notification center panel -->
+  <div id="notif-panel" class="notif-panel">
+    <div class="notif-panel-header">
+      <h3>Notifications</h3>
+      <button class="btn-text" onclick="clearNotifications(event)">Clear all</button>
+    </div>
+    <div id="notif-list" class="notif-list"></div>
+  </div>
+
+  <!-- MODALS -->
+
+  <!-- Add Schedule Modal -->
+  <div id="schedule-modal" class="modal-overlay">
+    <div class="modal-card glass-card">
+      <div class="modal-header">
+        <h3 id="schedule-modal-title">Add Routine Event</h3>
+        <button class="close-btn" onclick="closeModal('schedule-modal')">&times;</button>
+      </div>
+      <form id="schedule-form" onsubmit="handleScheduleSubmit(event)">
+        <div class="form-group">
+          <label for="schedule-text">Description</label>
+          <input type="text" id="schedule-text" placeholder="e.g. Drink water, morning stretch..." required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="schedule-time">Routine Time</label>
+            <input type="time" id="schedule-time" required>
+          </div>
+          <div class="form-group">
+            <label for="schedule-section">Category</label>
+            <select id="schedule-section" onchange="onScheduleSectionChange()"></select>
+          </div>
+        </div>
+        <div class="form-group hidden" id="schedule-new-section-group">
+          <label for="schedule-section-new">New Category Name</label>
+          <input type="text" id="schedule-section-new" placeholder="e.g. Workout, Night Care...">
+        </div>
+        <div class="form-group">
+          <label>Routine Type</label>
+          <div class="segmented" id="schedule-kind">
+            <button type="button" data-kind="check" class="active" onclick="setRoutineKind('check')">Simple check-off</button>
+            <button type="button" data-kind="measurable" onclick="setRoutineKind('measurable')">Measurable goal</button>
+          </div>
+        </div>
+        <div id="measurable-fields" class="hidden">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="schedule-goal">Goal Amount</label>
+              <input type="number" id="schedule-goal" min="0.1" step="any" placeholder="e.g. 2">
+            </div>
+            <div class="form-group">
+              <label for="schedule-unit">Unit</label>
+              <input type="text" id="schedule-unit" list="unit-suggestions" placeholder="L, kg, pages..." maxlength="12">
+              <datalist id="unit-suggestions">
+                <option value="L"></option>
+                <option value="ml"></option>
+                <option value="kg"></option>
+                <option value="km"></option>
+                <option value="steps"></option>
+                <option value="pages"></option>
+                <option value="reps"></option>
+                <option value="min"></option>
+                <option value="hours"></option>
+                <option value="times"></option>
+              </datalist>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="schedule-step">Each Tap Adds</label>
+              <input type="number" id="schedule-step" min="0.01" step="any" placeholder="e.g. 0.25">
+            </div>
+            <div class="form-group">
+              <label for="schedule-frequency">Frequency</label>
+              <select id="schedule-frequency">
+                <option value="daily">Every day</option>
+                <option value="weekly">Per week</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('schedule-modal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="schedule-submit-btn">Add Routine</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Wishlist Modal -->
+  <div id="wishlist-modal" class="modal-overlay">
+    <div class="modal-card glass-card">
+      <div class="modal-header">
+        <h3 id="wishlist-modal-title">Add Wishlist Item</h3>
+        <button class="close-btn" onclick="closeModal('wishlist-modal')">&times;</button>
+      </div>
+      <form id="wishlist-form" onsubmit="handleWishlistSubmit(event)">
+        <div class="form-group">
+          <label for="wishlist-name">Product Name</label>
+          <input type="text" id="wishlist-name" placeholder="e.g. Logitech MX Master 3S" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="wishlist-store">Store</label>
+            <select id="wishlist-store" required>
+              <option value="Amazon">Amazon</option>
+              <option value="Trendyol">Trendyol</option>
+              <option value="Other">Other Store</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="wishlist-price">Price Tag</label>
+            <input type="text" id="wishlist-price" placeholder="e.g. $99 or 3000 TL" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="wishlist-link">Product Link</label>
+          <input type="url" id="wishlist-link" placeholder="https://amazon.com/..." required>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('wishlist-modal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="wishlist-submit-btn">Add to Wishlist</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Task Modal -->
+  <div id="task-modal" class="modal-overlay">
+    <div class="modal-card glass-card">
+      <div class="modal-header">
+        <h3 id="task-modal-title">Create New Task</h3>
+        <button class="close-btn" onclick="closeModal('task-modal')">&times;</button>
+      </div>
+      <form id="task-form" onsubmit="handleTaskSubmit(event)">
+        <div class="form-group">
+          <label for="task-text">Task Description</label>
+          <input type="text" id="task-text" placeholder="I will have to finish..." required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="task-priority">Priority</label>
+            <select id="task-priority" required>
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="task-date">Due Date</label>
+            <input type="date" id="task-date" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="task-recurrence">Repeat</label>
+          <select id="task-recurrence">
+            <option value="none">Does not repeat</option>
+            <option value="daily">Every day</option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('task-modal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="task-submit-btn">Create Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="wipe-modal" class="modal-overlay">
+    <div class="modal-card glass-card wipe-modal-card">
+      <div class="modal-header">
+        <h3>Delete all data</h3>
+        <button class="close-btn" onclick="closeWipeModal()">&times;</button>
+      </div>
+      <div id="wipe-step-one">
+        <p class="wipe-warning">This permanently deletes all LifeSuite data stored on this device.</p>
+        <p class="settings-desc">This cannot be undone.</p>
+        <div class="modal-actions">
+          <button class="btn btn-secondary" type="button" onclick="closeWipeModal()">Cancel</button>
+          <button class="btn btn-danger" type="button" onclick="showWipeConfirmation()">Continue</button>
+        </div>
+      </div>
+      <div id="wipe-step-two" class="hidden">
+        <div class="form-group">
+          <label for="wipe-confirm-input">Type DELETE ALL to confirm</label>
+          <input id="wipe-confirm-input" type="text" autocomplete="off" oninput="validateWipeConfirmation()">
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-secondary" type="button" onclick="closeWipeModal()">Cancel</button>
+          <button class="btn btn-danger" id="wipe-confirm-btn" type="button" onclick="confirmFullDataWipe()" disabled>Delete permanently</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

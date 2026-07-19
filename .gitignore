@@ -1,0 +1,38 @@
+# Personal data and credentials
+data.json
+.env
+.env.*
+*.keystore
+*.jks
+local.properties
+
+# Local launch/install files
+LifeSuite
+lifesuite.service
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Android / Gradle
+.gradle/
+android-app/.gradle/
+android-app/app/build/
+android-app/build/
+*.apk
+*.aab
+
+# Editor and agent state
+.idea/
+.vscode/
+.agents/
+.codex/
+*.swp
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
