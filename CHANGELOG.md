@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.2 - 2026-07-19
+
+### Compliance
+
+- Licensed LifeSuite under GPLv3 to match its free PyQt6 runtime dependency
+- Added Qt WebChannel, PyQt6, Gradle Wrapper, and Google Fonts attribution
+- Bundled license and third-party notice files in the Android application
+
 ## 1.2.1 - 2026-07-19
 
 ### Changed

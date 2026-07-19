@@ -2,7 +2,7 @@
 
 LifeSuite is an offline-first routine, task, wishlist, focus, and AI workspace for Linux and Android. The Linux application uses PyQt6 WebEngine; the Android application packages the same responsive frontend in a native WebView.
 
-Current release: **1.2.1**
+Current release: **1.2.2**
 
 ## Features
 
@@ -65,3 +65,7 @@ On Android 13 and newer, LifeSuite requests notification permission. Custom aler
 - `android-app/`: native Android WebView wrapper and packaged frontend assets
 - `run.sh`: Linux launcher
 - `build_apk.sh`: optional Android toolchain bootstrap and build helper
+
+## License
+
+LifeSuite is licensed under the [GNU General Public License version 3](LICENSE). Distributed modifications must remain GPL-compatible and provide corresponding source as required by the license. Bundled component attribution is documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

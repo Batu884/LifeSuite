@@ -1,9 +1,12 @@
-const CACHE_NAME = 'lifesuite-v9';
+const CACHE_NAME = 'lifesuite-v10';
 const ASSETS = [
   'index.html',
   'style.css',
   'script.js',
   'qwebchannel.js',
+  'LICENSE.txt',
+  'THIRD_PARTY_NOTICES.txt',
+  'LICENSES/Apache-2.0.txt',
   'icon.png',
   'manifest.json',
   'assets/nature-icon.png',
