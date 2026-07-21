@@ -1,0 +1,59 @@
+name: Code Quality Gate
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Syntax and Test Gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate Python syntax
+        run: python -m py_compile app.py
+
+      - name: Validate JavaScript syntax
+        run: |
+          node --check frontend/script.js
+          node --check frontend/calories.js
+
+      - name: Run Python tests when present
+        run: |
+          if [ -d tests ]; then python -m unittest discover -s tests -p 'test_*.py'; fi
+
+      - name: Run Node tests when present
+        run: |
+          if find tests -type f -name '*.test.js' -print -quit 2>/dev/null | grep -q .; then node --test tests/*.test.js; fi
+
+      - name: Reject whitespace errors
+        run: git diff --check HEAD^
+
+      - name: Reject oversized tracked files
+        shell: bash
+        run: |
+          while IFS= read -r -d '' path; do
+            size=$(stat -c %s "$path")
+            if ((size > 10485760)); then
+              echo "::error file=${path}::Tracked file exceeds 10 MiB"
+              exit 1
+            fi
+          done < <(git ls-files -z)
+

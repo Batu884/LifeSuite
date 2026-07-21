@@ -1,0 +1,43 @@
+name: Security Scan
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  static-analysis:
+    name: Python Security Analysis
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Bandit
+        run: python -m pip install --disable-pip-version-check bandit
+
+      - name: Scan Python source
+        run: |
+          bandit -r . -x ./.git,./venv,./tests -f json -o bandit-results.json || true
+          HIGH_COUNT=$(python -c "import json; data=json.load(open('bandit-results.json')); print(sum(item['issue_severity'] == 'HIGH' for item in data['results']))")
+          MEDIUM_COUNT=$(python -c "import json; data=json.load(open('bandit-results.json')); print(sum(item['issue_severity'] == 'MEDIUM' for item in data['results']))")
+          echo "Bandit findings: ${HIGH_COUNT} high, ${MEDIUM_COUNT} medium"
+          test "$HIGH_COUNT" -eq 0
+
+      - name: Upload Bandit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bandit-results
+          path: bandit-results.json
+          if-no-files-found: error
+

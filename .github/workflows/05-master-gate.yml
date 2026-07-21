@@ -1,0 +1,74 @@
+name: Master Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  repository-boundary:
+    name: Level 1 - Repository Boundary
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Reject private integration identifiers
+        shell: bash
+        run: |
+          if git grep -I -n -i -E 'ticktick|vip_password|claude' -- . ':!.github/workflows/05-master-gate.yml'; then
+            echo '::error::Private integration identifier found in the public branch.'
+            exit 1
+          fi
+
+      - name: Reject release binaries and signing material
+        shell: bash
+        run: |
+          mapfile -t FORBIDDEN < <(git ls-files | grep -Ei '\.(apk|aab|exe|dll|so|dylib|class|keystore|jks|p12|pfx)$' || true)
+          if ((${#FORBIDDEN[@]})); then
+            printf '::error::Forbidden tracked artifact: %s\n' "${FORBIDDEN[@]}"
+            exit 1
+          fi
+
+  integration:
+    name: Level 2 - Integration
+    needs: repository-boundary
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate application sources
+        run: |
+          python -m py_compile app.py
+          node --check frontend/script.js
+          node --check frontend/calories.js
+
+      - name: Run available tests
+        run: |
+          if [ -d tests ]; then python -m unittest discover -s tests -p 'test_*.py'; fi
+          if find tests -type f -name '*.test.js' -print -quit 2>/dev/null | grep -q .; then node --test tests/*.test.js; fi
+
+  release-ready:
+    name: Level 3 - Release Ready
+    needs: integration
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm gate completion
+        run: echo 'All public release gates passed.'
+

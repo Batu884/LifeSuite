@@ -1,0 +1,51 @@
+name: Dependency Security
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - requirements.txt
+      - "**/requirements*.txt"
+      - pyproject.toml
+      - .github/workflows/04-dependency-security.yml
+  pull_request:
+    branches: [main]
+    paths:
+      - requirements.txt
+      - "**/requirements*.txt"
+      - pyproject.toml
+      - .github/workflows/04-dependency-security.yml
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-audit:
+    name: Declared Dependency Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install pip-audit
+        run: python -m pip install --disable-pip-version-check pip-audit
+
+      - name: Audit declared dependencies
+        run: pip-audit --requirement requirements.txt --format json --output pip-audit-results.json
+
+      - name: Upload dependency report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-audit-results
+          path: pip-audit-results.json
+          if-no-files-found: warn
+
