@@ -3,6 +3,10 @@
   "wishlist": [],
   "tasks": [],
   "activityHistory": [],
+  "calories": {
+    "dailyGoal": 2000,
+    "entries": []
+  },
   "settings": {
     "theme": "dark",
     "notifications": true,

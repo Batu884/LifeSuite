@@ -13,6 +13,7 @@ let appData = {
   wishlist: [],
   tasks: [],
   activityHistory: [],
+  calories: { dailyGoal: 2000, entries: [] },
   settings: {
     theme: "dark",
     notifications: true
@@ -48,6 +49,7 @@ function normalizeDataShape() {
   appData.wishlist = Array.isArray(appData.wishlist) ? appData.wishlist : [];
   appData.tasks = Array.isArray(appData.tasks) ? appData.tasks : [];
   appData.activityHistory = Array.isArray(appData.activityHistory) ? appData.activityHistory : [];
+  appData.calories = normalizeCalorieData(appData.calories);
   appData.settings = appData.settings || {};
 }
 
@@ -494,6 +496,7 @@ function renderAll() {
   updateOverallProgress();
   renderDashboard();
   renderSchedule();
+  renderCalories();
   renderWishlist();
   renderTasks();
   renderSettings();
@@ -1218,6 +1221,8 @@ function resetModalEditState(id) {
     document.getElementById("task-form").reset();
     document.getElementById("task-modal-title").textContent = "Create New Task";
     document.getElementById("task-submit-btn").textContent = "Create Task";
+  } else if (id === "calorie-modal") {
+    resetCalorieModal();
   }
 }
 
@@ -2246,6 +2251,7 @@ async function confirmFullDataWipe() {
     const today = localDateStr();
     appData = {
       schedule: [], wishlist: [], tasks: [], activityHistory: [], copilotMessages: [],
+      calories: { dailyGoal: 2000, entries: [] },
       settings: {
         theme: "dark", notifications: true,
         last_outcome_rollover: today,
@@ -2429,6 +2435,8 @@ async function sendCopilotMessage() {
     const taskItems = appData.tasks || [];
     const wishItems = appData.wishlist || [];
     const outcomeHistory = (appData.activityHistory || []).slice(-40);
+    const calorieGoal = appData.calories.dailyGoal;
+    const calorieTotals = calorieTotalsForDate(appData.calories.entries, localDateStr());
     
     const pendingSched = schedItems.filter(s => !s.completed && !s.failed);
     const completedSched = schedItems.filter(s => s.completed);
@@ -2446,11 +2454,12 @@ Current Dashboard Context:
 - Overdue Tasks (${overdueTasks.length}): ${JSON.stringify(overdueTasks.map(t => t.text + ' (due ' + t.dueDate + ')'))}
 - Other Active Tasks (${pendingTasks.length}): ${JSON.stringify(pendingTasks.map(t => t.text + ' (Priority: ' + t.priority + ')'))}
 - Recent saved outcomes: ${JSON.stringify(outcomeHistory.map(entry => `${entry.date}: ${entry.text} was ${entry.outcome} (${entry.source})`))}
+- Calories today: ${calorieTotals.consumed} of ${calorieGoal} kcal (${Math.max(0, calorieGoal - calorieTotals.consumed)} remaining)
 - Wishlist items (${wishItems.length}): ${JSON.stringify(wishItems.map(w => w.name + ' for ' + w.price))}
 
 Right now for the user it is ${new Date().toLocaleString('en-US', { weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true })} (${new Date().toTimeString().slice(0, 5)} in 24h, local date ${localDateStr()}). This clock is authoritative — always reason from it. A routine counts as "missed so far" only if its time is EARLIER than the current time and it is not completed; routines scheduled later today are upcoming, not missed. Never guess or assume a different time.
 
-You live inside the LifeSuite app's chat panel. The app has these sections the user can open: Dashboard (overview + Focus Timer), Daily Program (the routine timeline), Wishlist, Task Tracker, and Settings. When pointing the user somewhere, name these sections exactly (e.g. "check them off in your Daily Program").
+You live inside the LifeSuite app's chat panel. The app has these sections the user can open: Dashboard (overview + Focus Timer), Daily Program (the routine timeline), Calories (daily meal and kcal tracking), Wishlist, Task Tracker, and Settings. When pointing the user somewhere, name these sections exactly (e.g. "check them off in your Daily Program").
 
 FORMATTING RULES (strict — the chat panel renders a limited markdown set):
 - NEVER use markdown headings (#, ##, ###), tables, code blocks, or horizontal rules.

@@ -143,6 +143,7 @@ class API(QObject):
                 {"id": "t2", "text": "Integrate PyQt6 backend integration", "priority": "medium", "dueDate": "2026-07-21", "completed": False}
             ],
             "activityHistory": [],
+            "calories": {"dailyGoal": 2000, "entries": []},
             "settings": {
                 "theme": "dark",
                 "notifications": True
@@ -178,6 +179,7 @@ class API(QObject):
             "tasks": [],
             "activityHistory": [],
             "copilotMessages": [],
+            "calories": {"dailyGoal": 2000, "entries": []},
             "settings": {"theme": "dark", "notifications": True},
         }
         with open(self.data_file, "w", encoding="utf-8") as handle:

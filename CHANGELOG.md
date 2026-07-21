@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0 - Pending approval
+
+### Added
+
+- Daily calorie tracking with meal groups, editable goals, dated history, and entry editing
+- Today's calorie balance in AI Copilot context
+
 ## 1.2.2 - 2026-07-19
 
 ### Compliance
