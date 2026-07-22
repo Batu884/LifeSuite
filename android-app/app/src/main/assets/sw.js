@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lifesuite-v12';
+const CACHE_NAME = 'lifesuite-v13';
 const ASSETS = [
   'index.html',
   'style.css',

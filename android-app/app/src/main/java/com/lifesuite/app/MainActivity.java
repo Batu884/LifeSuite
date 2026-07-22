@@ -18,6 +18,7 @@ import android.provider.MediaStore;
 import android.provider.Settings;
 import android.view.View;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
@@ -36,6 +37,7 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> filePathCallback;
     private WebChromeClient.FileChooserParams pendingFileChooserParams;
     private Uri cameraImageUri;
+    private boolean pendingLiveCameraRequest;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -69,8 +71,27 @@ public class MainActivity extends Activity {
         myWebView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         myWebView.addJavascriptInterface(new ThemeBridge(), "AndroidThemeBridge");
         myWebView.addJavascriptInterface(new NotificationBridge(), "AndroidNotificationBridge");
+        myWebView.addJavascriptInterface(new CameraBridge(), "AndroidCameraBridge");
 
         myWebView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onPermissionRequest(PermissionRequest request) {
+                runOnUiThread(() -> {
+                    boolean localPage = request.getOrigin() != null
+                            && "file".equalsIgnoreCase(request.getOrigin().getScheme());
+                    boolean wantsVideo = false;
+                    for (String resource : request.getResources()) {
+                        if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) wantsVideo = true;
+                    }
+                    if (localPage && wantsVideo
+                            && checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                        request.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+                    } else {
+                        request.deny();
+                    }
+                });
+            }
+
             @Override
             public boolean onShowFileChooser(WebView webView, ValueCallback<Uri[]> callback,
                                              FileChooserParams fileChooserParams) {
@@ -92,6 +113,27 @@ public class MainActivity extends Activity {
 
         // Load the local HTML file packaged inside the assets
         myWebView.loadUrl("file:///android_asset/index.html");
+    }
+
+    private void notifyLiveCameraPermission(boolean granted) {
+        if (myWebView == null) return;
+        myWebView.post(() -> myWebView.evaluateJavascript(
+                "if(window.onAndroidCameraPermission) window.onAndroidCameraPermission(" + granted + ");", null));
+    }
+
+    public class CameraBridge {
+        @JavascriptInterface
+        public void requestCameraPermission() {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M
+                        || checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                    notifyLiveCameraPermission(true);
+                    return;
+                }
+                pendingLiveCameraRequest = true;
+                requestPermissions(new String[]{Manifest.permission.CAMERA}, CAMERA_PERMISSION_REQUEST);
+            });
+        }
     }
 
     private Intent createCameraIntent() {
@@ -164,9 +206,14 @@ public class MainActivity extends Activity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode != CAMERA_PERMISSION_REQUEST) return;
-        if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+        boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+        if (pendingLiveCameraRequest) {
+            pendingLiveCameraRequest = false;
+            notifyLiveCameraPermission(granted);
+        }
+        if (filePathCallback != null && granted) {
             launchImageChooser();
-        } else {
+        } else if (filePathCallback != null) {
             if (filePathCallback != null) filePathCallback.onReceiveValue(null);
             clearFileChooser();
         }

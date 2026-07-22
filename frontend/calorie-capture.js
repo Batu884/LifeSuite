@@ -5,6 +5,9 @@
     "code", "product_name", "product_name_tr", "brands", "serving_size",
     "serving_quantity", "nutriments"
   ].join(",");
+  let liveReader = null;
+  let liveControls = null;
+  let liveBarcodeAccepted = false;
 
   function setCaptureBusy(button, busy, label) {
     if (!button) return;
@@ -72,6 +75,118 @@
     }
     throw lastError || new Error("Product not found. You can still add it manually.");
   }
+
+  async function lookupBarcodeAndPrefill(barcode) {
+    const product = await fetchProduct(barcode);
+    const brand = product.brand && !product.name.toLowerCase().includes(product.brand.toLowerCase())
+      ? `${product.brand} - ` : "";
+    prefillCalorieEntry({ ...product, name: `${brand}${product.name}`, meal: "snacks", type: "barcode" },
+      `${product.calories} kcal ${product.basis}. Barcode ${product.barcode}. Open Food Facts data may be incomplete; review before adding.`);
+  }
+
+  function updateScannerStatus(message, state) {
+    const status = document.getElementById("barcode-scanner-status");
+    if (!status) return;
+    status.textContent = message;
+    status.dataset.state = state || "scanning";
+  }
+
+  function stopLiveBarcodeCamera() {
+    if (liveControls && typeof liveControls.stop === "function") liveControls.stop();
+    liveControls = null;
+    const video = document.getElementById("barcode-scanner-video");
+    if (video && video.srcObject) {
+      video.srcObject.getTracks().forEach(track => track.stop());
+      video.srcObject = null;
+    }
+    liveReader = null;
+  }
+
+  async function acceptLiveBarcode(barcode, controls) {
+    if (liveBarcodeAccepted) return;
+    const normalized = String(barcode || "").replace(/\D/g, "");
+    if (!/^\d{8,14}$/.test(normalized)) return;
+    liveBarcodeAccepted = true;
+    if (controls && typeof controls.stop === "function") controls.stop();
+    stopLiveBarcodeCamera();
+    updateScannerStatus(`Barcode ${normalized} detected. Finding product...`, "found");
+    try {
+      const product = await fetchProduct(normalized);
+      window.closeBarcodeScanner();
+      const brand = product.brand && !product.name.toLowerCase().includes(product.brand.toLowerCase())
+        ? `${product.brand} - ` : "";
+      prefillCalorieEntry({ ...product, name: `${brand}${product.name}`, meal: "snacks", type: "barcode" },
+        `${product.calories} kcal ${product.basis}. Barcode ${product.barcode}. Open Food Facts data may be incomplete; review before adding.`);
+    } catch (error) {
+      liveBarcodeAccepted = false;
+      updateScannerStatus(error.message || "Product not found. Try another barcode.", "error");
+      setTimeout(() => {
+        const modal = document.getElementById("barcode-scanner-modal");
+        if (modal && modal.classList.contains("active")) window.startLiveBarcodeScanner();
+      }, 900);
+    }
+  }
+
+  window.startLiveBarcodeScanner = async function () {
+    const modal = document.getElementById("barcode-scanner-modal");
+    const video = document.getElementById("barcode-scanner-video");
+    if (!modal || !modal.classList.contains("active") || !video || liveControls) return;
+    if (!window.ZXingBrowser || !window.ZXingBrowser.BrowserMultiFormatReader) {
+      updateScannerStatus("The barcode scanner did not load. Use Choose photo instead.", "error");
+      return;
+    }
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
+      updateScannerStatus("Live camera is unavailable. Use Choose photo instead.", "error");
+      return;
+    }
+    liveBarcodeAccepted = false;
+    updateScannerStatus("Point the rear camera at the barcode", "scanning");
+    try {
+      liveReader = new window.ZXingBrowser.BrowserMultiFormatReader();
+      const controls = await liveReader.decodeFromConstraints({
+        audio: false,
+        video: {
+          facingMode: { ideal: "environment" },
+          width: { ideal: 1280 },
+          height: { ideal: 720 }
+        }
+      }, video, (result, _error, controls) => {
+        if (result && typeof result.getText === "function") acceptLiveBarcode(result.getText(), controls);
+      });
+      if (liveBarcodeAccepted || !modal.classList.contains("active")) controls.stop();
+      else liveControls = controls;
+    } catch (error) {
+      stopLiveBarcodeCamera();
+      const denied = error && (error.name === "NotAllowedError" || error.name === "SecurityError");
+      updateScannerStatus(denied
+        ? "Camera permission was denied. Allow it in Android settings or choose a photo."
+        : "Could not start the camera. Use Choose photo instead.", "error");
+    }
+  };
+
+  window.onAndroidCameraPermission = function (granted) {
+    if (granted) window.startLiveBarcodeScanner();
+    else updateScannerStatus("Camera permission is required for live scanning.", "error");
+  };
+
+  window.openBarcodeScanner = function () {
+    stopLiveBarcodeCamera();
+    liveBarcodeAccepted = false;
+    openModal("barcode-scanner-modal");
+    updateScannerStatus("Starting camera...", "scanning");
+    if (window.AndroidCameraBridge && typeof window.AndroidCameraBridge.requestCameraPermission === "function") {
+      window.AndroidCameraBridge.requestCameraPermission();
+    } else {
+      window.startLiveBarcodeScanner();
+    }
+  };
+
+  window.closeBarcodeScanner = function () {
+    stopLiveBarcodeCamera();
+    closeModal("barcode-scanner-modal");
+  };
+
+  window.stopLiveBarcodeCamera = stopLiveBarcodeCamera;
 
   function loadImage(file) {
     return new Promise((resolve, reject) => {
@@ -152,6 +267,8 @@
   }
 
   window.captureBarcodePhoto = function (button) {
+    stopLiveBarcodeCamera();
+    closeModal("barcode-scanner-modal");
     const input = document.getElementById("barcode-photo-input");
     if (!input) return;
     input.value = "";
@@ -175,11 +292,7 @@
     try {
       const barcode = await decodeBarcodeImage(file);
       setCaptureBusy(button, true, "Finding food");
-      const product = await fetchProduct(barcode);
-      const brand = product.brand && !product.name.toLowerCase().includes(product.brand.toLowerCase())
-        ? `${product.brand} - ` : "";
-      prefillCalorieEntry({ ...product, name: `${brand}${product.name}`, meal: "snacks", type: "barcode" },
-        `${product.calories} kcal ${product.basis}. Barcode ${product.barcode}. Open Food Facts data may be incomplete; review before adding.`);
+      await lookupBarcodeAndPrefill(barcode);
     } catch (error) {
       showCaptureError(error.message || "The barcode could not be read.");
     } finally {
@@ -204,4 +317,8 @@
       input.value = "";
     }
   };
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stopLiveBarcodeCamera();
+  });
 })();

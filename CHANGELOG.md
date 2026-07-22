@@ -1,12 +1,13 @@
 # Changelog
 
-## 1.4.0 - Pending approval
+## 1.4.1 - Pending approval
 
 ### Added
 
 - Daily calorie tracking with meal groups, editable goals, dated history, and entry editing
 - Offline camera barcode scanning with Turkish-first product lookup and editable serving calories
 - Food-photo calorie estimates through the configured vision-capable AI provider
+- Live rear-camera barcode scanning with automatic detection and product search
 - Today's calorie balance in AI Copilot context
 
 ## 1.2.2 - 2026-07-19
