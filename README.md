@@ -7,7 +7,7 @@
 An offline-first workspace for routines, tasks, wishlist, focus, and an AI copilot — on Linux and Android, from one shared frontend.
 
 [![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20Android-38bdf8?style=flat-square&labelColor=07111E)](#installation)
-[![Release](https://img.shields.io/badge/release-1.2.2-818cf8?style=flat-square&labelColor=07111E)](CHANGELOG.md)
+[![Release](https://img.shields.io/badge/release-1.4.1-818cf8?style=flat-square&labelColor=07111E)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-GPLv3-2dd4bf?style=flat-square&labelColor=07111E)](LICENSE)
 
 [Overview](#overview) · [Features](#features) · [Themes](#themes) · [Installation](#installation) · [Architecture](#architecture) · [Privacy](#privacy)

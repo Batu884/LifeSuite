@@ -227,7 +227,7 @@ public class MainActivity extends Activity {
                 if ("nature".equals(theme)) selected = "NatureLauncher";
                 if ("beach".equals(theme)) selected = "BeachLauncher";
                 PackageManager pm = getPackageManager();
-                String[] aliases = {"DefaultLauncher", "SukunaLauncher", "NatureLauncher", "BeachLauncher"};
+                String[] aliases = {"DefaultLauncher", "NatureLauncher", "BeachLauncher"};
                 for (String alias : aliases) {
                     ComponentName component = new ComponentName(MainActivity.this, getPackageName() + "." + alias);
                     int state = alias.equals(selected)

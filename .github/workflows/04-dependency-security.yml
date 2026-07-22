@@ -48,4 +48,3 @@ jobs:
           name: dependency-audit-results
           path: pip-audit-results.json
           if-no-files-found: warn
-

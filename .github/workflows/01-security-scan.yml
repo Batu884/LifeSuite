@@ -32,7 +32,6 @@ jobs:
           MEDIUM_COUNT=$(python -c "import json; data=json.load(open('bandit-results.json')); print(sum(item['issue_severity'] == 'MEDIUM' for item in data['results']))")
           echo "Bandit findings: ${HIGH_COUNT} high, ${MEDIUM_COUNT} medium"
           test "$HIGH_COUNT" -eq 0
-
       - name: Upload Bandit report
         if: always()
         uses: actions/upload-artifact@v4
@@ -40,4 +39,3 @@ jobs:
           name: bandit-results
           path: bandit-results.json
           if-no-files-found: error
-

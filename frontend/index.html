@@ -10,7 +10,8 @@
     // Apply the saved accent theme before first paint to avoid a color flash
     (function() {
       var accent = localStorage.getItem("lifesuite_accent");
-      if (accent === "sukuna") {
+      var supportedAccents = ["rain", "aurora", "twilight", "ember", "nature", "beach", "graphite"];
+      if (accent && supportedAccents.indexOf(accent) === -1) {
         localStorage.setItem("lifesuite_accent", "rain");
         accent = "rain";
       }

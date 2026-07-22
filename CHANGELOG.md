@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.4.1 - Pending approval
+## 1.4.1 - 2026-07-22
 
 ### Added
 

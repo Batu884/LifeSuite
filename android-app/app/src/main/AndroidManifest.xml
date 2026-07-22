@@ -33,18 +33,6 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name=".SukunaLauncher"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/ic_launcher_default"
-            android:label="LifeSuite"
-            android:targetActivity=".MainActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
             android:name=".NatureLauncher"
             android:enabled="false"
             android:exported="true"
