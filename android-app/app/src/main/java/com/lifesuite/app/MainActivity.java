@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.content.ComponentName;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -12,9 +13,13 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Parcelable;
+import android.provider.MediaStore;
 import android.provider.Settings;
 import android.view.View;
 import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -25,7 +30,12 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 public class MainActivity extends Activity {
+    private static final int CAMERA_PERMISSION_REQUEST = 52;
+    private static final int FILE_CHOOSER_REQUEST = 53;
     private WebView myWebView;
+    private ValueCallback<Uri[]> filePathCallback;
+    private WebChromeClient.FileChooserParams pendingFileChooserParams;
+    private Uri cameraImageUri;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -60,11 +70,106 @@ public class MainActivity extends Activity {
         myWebView.addJavascriptInterface(new ThemeBridge(), "AndroidThemeBridge");
         myWebView.addJavascriptInterface(new NotificationBridge(), "AndroidNotificationBridge");
 
+        myWebView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView webView, ValueCallback<Uri[]> callback,
+                                             FileChooserParams fileChooserParams) {
+                if (filePathCallback != null) filePathCallback.onReceiveValue(null);
+                filePathCallback = callback;
+                pendingFileChooserParams = fileChooserParams;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+                        && checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{Manifest.permission.CAMERA}, CAMERA_PERMISSION_REQUEST);
+                } else {
+                    launchImageChooser();
+                }
+                return true;
+            }
+        });
+
         // Keep page navigation inside the webview instead of system browser
         myWebView.setWebViewClient(new WebViewClient());
 
         // Load the local HTML file packaged inside the assets
         myWebView.loadUrl("file:///android_asset/index.html");
+    }
+
+    private Intent createCameraIntent() {
+        Intent camera = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+        if (camera.resolveActivity(getPackageManager()) == null) return null;
+        ContentValues values = new ContentValues();
+        values.put(MediaStore.Images.Media.DISPLAY_NAME, "lifesuite-" + System.currentTimeMillis() + ".jpg");
+        values.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+        try {
+            cameraImageUri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+        } catch (SecurityException error) {
+            cameraImageUri = null;
+        }
+        if (cameraImageUri == null) return null;
+        camera.putExtra(MediaStore.EXTRA_OUTPUT, cameraImageUri);
+        camera.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        return camera;
+    }
+
+    private void launchImageChooser() {
+        if (filePathCallback == null || pendingFileChooserParams == null) return;
+        Intent camera = createCameraIntent();
+        try {
+            if (pendingFileChooserParams.isCaptureEnabled() && camera != null) {
+                startActivityForResult(camera, FILE_CHOOSER_REQUEST);
+                return;
+            }
+            Intent picker = pendingFileChooserParams.createIntent();
+            Intent chooser = Intent.createChooser(picker, "Choose a photo");
+            if (camera != null) chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Parcelable[]{camera});
+            startActivityForResult(chooser, FILE_CHOOSER_REQUEST);
+        } catch (Exception error) {
+            if (filePathCallback != null) filePathCallback.onReceiveValue(null);
+            clearFileChooser();
+        }
+    }
+
+    private void clearFileChooser() {
+        filePathCallback = null;
+        pendingFileChooserParams = null;
+        cameraImageUri = null;
+    }
+
+    private void discardUnusedCameraImage(Uri[] results) {
+        if (cameraImageUri == null) return;
+        boolean used = results != null && results.length > 0 && cameraImageUri.equals(results[0]);
+        if (!used) {
+            try {
+                getContentResolver().delete(cameraImageUri, null, null);
+            } catch (Exception ignored) {
+                // Some camera providers clean up canceled captures themselves.
+            }
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != FILE_CHOOSER_REQUEST || filePathCallback == null) return;
+        Uri[] results = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
+        if (resultCode == RESULT_OK && (results == null || results.length == 0) && cameraImageUri != null) {
+            results = new Uri[]{cameraImageUri};
+        }
+        discardUnusedCameraImage(results);
+        filePathCallback.onReceiveValue(resultCode == RESULT_OK ? results : null);
+        clearFileChooser();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != CAMERA_PERMISSION_REQUEST) return;
+        if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            launchImageChooser();
+        } else {
+            if (filePathCallback != null) filePathCallback.onReceiveValue(null);
+            clearFileChooser();
+        }
     }
 
     public class ThemeBridge {

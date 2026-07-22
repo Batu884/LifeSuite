@@ -25,3 +25,11 @@ Upstream project: https://gradle.org/
 The frontend requests Outfit and Plus Jakarta Sans through the Google Fonts CSS service. Font files are not stored in this repository. Google Fonts makes these families available under open-source font licenses.
 
 Upstream service: https://fonts.google.com/
+
+## ZXing for JavaScript
+
+Barcode recognition uses the `@zxing/browser` 0.2.0 distribution and its `@zxing/library` dependency. The browser package is available under the MIT License and the core library is available under the Apache License 2.0. License copies are provided in `LICENSES/MIT-ZXing-Browser.txt` and `LICENSES/Apache-2.0.txt`. Source is available at https://github.com/zxing-js/browser and https://github.com/zxing-js/library.
+
+## Open Food Facts
+
+Barcode product and nutrition records are provided by Open Food Facts. The database is available under the Open Database License and its individual contents under the Database Contents License. Records are community-maintained and may be incomplete or inaccurate. See https://world.openfoodfacts.org/terms-of-use.

@@ -58,6 +58,8 @@ jobs:
           python -m py_compile app.py
           node --check frontend/script.js
           node --check frontend/calories.js
+          node --check frontend/utils.js
+          node --check frontend/calorie-capture.js
 
       - name: Run available tests
         run: |
@@ -71,4 +73,3 @@ jobs:
     steps:
       - name: Confirm gate completion
         run: echo 'All public release gates passed.'
-

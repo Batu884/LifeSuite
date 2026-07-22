@@ -117,6 +117,11 @@ function saveCalorieGoal(value) { const goal = normalizeCalorieGoal(value); appD
 function openCalorieModal(meal = "breakfast") {
   editingCalorieEntryId = null;
   document.getElementById("calorie-form").reset();
+  const captureNote = document.getElementById("calorie-capture-note");
+  if (captureNote) {
+    captureNote.textContent = "";
+    captureNote.className = "calorie-capture-note hidden";
+  }
   document.getElementById("calorie-entry-date").value = selectedCalorieDate;
   document.getElementById("calorie-meal").value = CALORIE_MEALS.some(item => item.key === meal) ? meal : "breakfast";
   document.getElementById("calorie-modal-title").textContent = "Add Food";

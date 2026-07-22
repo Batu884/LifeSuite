@@ -34,6 +34,8 @@ jobs:
         run: |
           node --check frontend/script.js
           node --check frontend/calories.js
+          node --check frontend/utils.js
+          node --check frontend/calorie-capture.js
 
       - name: Run Python tests when present
         run: |
@@ -56,4 +58,3 @@ jobs:
               exit 1
             fi
           done < <(git ls-files -z)
-

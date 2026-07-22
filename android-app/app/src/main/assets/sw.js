@@ -1,14 +1,18 @@
-const CACHE_NAME = 'lifesuite-v11';
+const CACHE_NAME = 'lifesuite-v12';
 const ASSETS = [
   'index.html',
   'style.css',
   'calories.css',
+  'utils.js',
+  'vendor/zxing-browser.min.js',
   'script.js',
   'calories.js',
+  'calorie-capture.js',
   'qwebchannel.js',
   'LICENSE.txt',
   'THIRD_PARTY_NOTICES.txt',
   'LICENSES/Apache-2.0.txt',
+  'LICENSES/MIT-ZXing-Browser.txt',
   'icon.png',
   'manifest.json',
   'assets/nature-icon.png',
